@@ -1,23 +1,27 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
-import { analyze } from '../src/analyze';
+import { analyze, analyzeText } from '../src/analyze';
 import { InvalidBoardError } from '../src/errors';
 import { Player } from '../src/types';
 
 const EXAMPLES_DIR = join(__dirname, '..', 'examples');
 const FIXTURES_DIR = join(__dirname, 'fixtures');
 
+let consoleError: MockInstance<typeof console.error>;
+let consoleInfo: MockInstance<typeof console.info>;
+
+beforeEach(() => {
+  consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  // checkWinner logs its result; silence it so test output stays clean.
+  consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+  consoleInfo.mockRestore();
+});
+
 describe('analyze', () => {
-  let consoleError: MockInstance<typeof console.error>;
-
-  beforeEach(() => {
-    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    consoleError.mockRestore();
-  });
-
   it.each([
     ['x-top-row.txt', Player.X],
     ['x-top-row-single-line.txt', Player.X],
@@ -41,5 +45,25 @@ describe('analyze', () => {
   it('logs and rethrows when the file does not exist', () => {
     expect(() => analyze(join(FIXTURES_DIR, 'missing.txt'))).toThrow(/ENOENT/);
     expect(consoleError).toHaveBeenCalledOnce();
+  });
+});
+
+describe('analyzeText', () => {
+  it.each([
+    ['XXXXOO__O_______', Player.X],
+    ['xxxxoo__o_______', Player.X],
+    ['_oo__oo_x___xx_x', Player.O],
+    ['________________', null],
+  ])('returns the winner of "%s"', (boardText, expectedWinner) => {
+    expect(analyzeText(boardText)).toBe(expectedWinner);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('logs the typed board text and rethrows when it is invalid', () => {
+    expect(() => analyzeText('XXXXOO__O______')).toThrow(InvalidBoardError);
+    expect(consoleError).toHaveBeenCalledOnce();
+    expect(consoleError.mock.calls[0][0]).toContain(
+      'ERROR Could not analyze board "XXXXOO__O______": InvalidBoardError: A single-line board needs 16 characters but has 15.',
+    );
   });
 });

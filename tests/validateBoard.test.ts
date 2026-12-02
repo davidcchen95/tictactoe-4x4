@@ -42,7 +42,7 @@ describe('validateBoard winner-moved-last rule', () => {
   });
 
   it.each([
-    // X holds row 1 with 4 pieces; O has 5 and no winning shape.
+    // X holds the top row with 4 pieces; O has 5 and no winning shape.
     ['X won but is one piece behind', board('XXXX', 'OOO_', 'O_O_', '____'), 'X has won'],
     // O holds the top-left 2x2 box with 4 pieces; X has 5 and no winning shape.
     ['O won but is one piece behind', board('OO__', 'OOX_', 'XXX_', 'X___'), 'O has won'],
@@ -57,9 +57,9 @@ describe('validateBoard shape check for boards built in code', () => {
 
   it.each([
     ['3 rows', [emptyRow(), emptyRow(), emptyRow()], 'must have 4 rows'],
-    ['a row of 5 cells', [emptyRow(), [...emptyRow(), null], emptyRow(), emptyRow()], 'Row 2 must have 4 cells'],
-    ['an unknown cell value', [emptyRow(), emptyRow(), [null, null, 'Z', null], emptyRow()], 'Invalid cell "Z" at row 3, column 3'],
-    ['an empty string instead of null', [emptyRow(), emptyRow(), emptyRow(), ['', null, null, null]], 'Invalid cell "" at row 4, column 1'],
+    ['a row of 5 cells', [emptyRow(), [...emptyRow(), null], emptyRow(), emptyRow()], 'Row 1 must have 4 cells'],
+    ['an unknown cell value', [emptyRow(), emptyRow(), [null, null, 'Z', null], emptyRow()], 'Invalid cell "Z" at row 2, column 2'],
+    ['an empty string instead of null', [emptyRow(), emptyRow(), emptyRow(), ['', null, null, null]], 'Invalid cell "" at row 3, column 0'],
   ])('rejects %s', (_description, malformedBoard, expectedMessage) => {
     expect(() => validateBoard(malformedBoard as Board)).toThrow(expectedMessage);
   });

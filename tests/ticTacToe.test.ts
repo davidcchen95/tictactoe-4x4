@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { InvalidBoardError } from '../src/errors';
 import { parseBoard } from '../src/parseBoard';
 import { TicTacToe } from '../src/ticTacToe';
@@ -10,6 +10,16 @@ function board(...rows: string[]) {
 }
 
 const game = new TicTacToe();
+
+// Every method logs its result; capture the logs so test output stays clean and the
+// logging tests below can check them.
+let consoleInfo: MockInstance<typeof console.info>;
+beforeEach(() => {
+  consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+});
+afterEach(() => {
+  consoleInfo.mockRestore();
+});
 
 /** Full board where no shape is held by one player: rows and columns alternate in pairs. */
 const DRAW = board('XXOO', 'OOXX', 'XXOO', 'OOXX');
@@ -36,7 +46,7 @@ describe('TicTacToe.checkWinner', () => {
   });
 
   it('returns the single winner when they hold several shapes at once', () => {
-    // X holds row 1, the top-left 2x2 box and the diagonal from top left (8 X, 7 O).
+    // X holds the top row, the top-left 2x2 box and the diagonal from top left (8 X, 7 O).
     const manyShapes = board('XXXX', 'XXOO', 'OOXO', '_OOX');
     expect(game.checkWinner(manyShapes)).toBe(Player.X);
   });
@@ -44,14 +54,14 @@ describe('TicTacToe.checkWinner', () => {
   it('throws when both players hold a winning shape, naming each shape', () => {
     const bothWin = board('XXXX', 'OOOO', '____', '____');
     expect(() => game.checkWinner(bothWin)).toThrow(InvalidBoardError);
-    expect(() => game.checkWinner(bothWin)).toThrow('X: row 1; O: row 2');
+    expect(() => game.checkWinner(bothWin)).toThrow('X with horizontal (0,0) (0,1) (0,2) (0,3); O with horizontal (1,0) (1,1) (1,2) (1,3)');
   });
 
   it('throws when both players win with different kinds of shape', () => {
     // X holds the corners, O holds the middle 2x2 box.
     const bothWin = board('X__X', '_OO_', '_OO_', 'X__X');
     expect(() => game.checkWinner(bothWin)).toThrow(
-      'X: all four corners; O: 2x2 box at row 2, column 2',
+      'X with corners (0,0) (0,3) (3,0) (3,3); O with box (1,1) (1,2) (2,1) (2,2)',
     );
   });
 });
@@ -92,5 +102,66 @@ describe('TicTacToe.isGameOver', () => {
     [false, 'nobody has won and moves are left', board('XO__', '____', '____', '____')],
   ])('is %s when %s', (expected, _description, gameBoard) => {
     expect(game.isGameOver(gameBoard)).toBe(expected);
+  });
+});
+
+describe('TicTacToe info logging', () => {
+  /** Calls a method and returns the single line it logged. */
+  function loggedLine(call: () => unknown): string {
+    call();
+    expect(consoleInfo).toHaveBeenCalledOnce();
+    return consoleInfo.mock.calls[0][0];
+  }
+
+  /** The part of a log line after "[timestamp] INFO ". */
+  function messageOf(line: string): string {
+    return line.replace(/^\[[^\]]+\] INFO /, '');
+  }
+
+  const xWonWithMovesLeft = board('XXXX', 'OOO_', '____', '____');
+  const xTopRow = 'horizontal (0,0) (0,1) (0,2) (0,3)';
+  const inProgress = board('XO__', '____', '____', '____');
+
+  it.each([
+    ['checkWinner with a winner', () => game.checkWinner(xWonWithMovesLeft), `checkWinner: X has won with ${xTopRow}`],
+    ['checkWinner without a winner', () => game.checkWinner(DRAW), 'checkWinner: no winner'],
+    ['anyMovesLeft with free cells', () => game.anyMovesLeft(xWonWithMovesLeft), 'anyMovesLeft: true (9 empty cells)'],
+    ['anyMovesLeft on a full board', () => game.anyMovesLeft(DRAW), 'anyMovesLeft: false (0 empty cells)'],
+    ['isGameOver after a win', () => game.isGameOver(xWonWithMovesLeft), `isGameOver: true (X has won with ${xTopRow})`],
+    ['isGameOver on a draw', () => game.isGameOver(DRAW), 'isGameOver: true (board is full with no winner)'],
+    ['isGameOver mid-game', () => game.isGameOver(inProgress), 'isGameOver: false (no winner, 14 empty cells)'],
+  ])('logs one timestamped INFO line for %s', (_description, call, expectedMessage) => {
+    const line = loggedLine(call);
+    expect(line).toMatch(/^\[\d{4}-\d{2}-\d{2}T[\d:.]+Z\] INFO /);
+    expect(messageOf(line)).toBe(expectedMessage);
+  });
+
+  it('lists the cells of every winning shape, in WIN_CONDITIONS order', () => {
+    // X holds the top row, the diagonal from top left and the top-left 2x2 box.
+    const manyShapes = board('XXXX', 'XXOO', 'OOXO', '_OOX');
+    expect(messageOf(loggedLine(() => game.checkWinner(manyShapes)))).toBe(
+      'checkWinner: X has won with ' +
+        'horizontal (0,0) (0,1) (0,2) (0,3), ' +
+        'diagonal (0,0) (1,1) (2,2) (3,3), ' +
+        'box (0,0) (0,1) (1,0) (1,1)',
+    );
+  });
+
+  it('lists the four corner cells for a corners win', () => {
+    const cornersWin = board('X__X', '_OO_', '_O__', 'X__X');
+    expect(messageOf(loggedLine(() => game.checkWinner(cornersWin)))).toBe(
+      'checkWinner: X has won with corners (0,0) (0,3) (3,0) (3,3)',
+    );
+  });
+
+  it('uses the singular for one empty cell', () => {
+    expect(loggedLine(() => game.anyMovesLeft(board('XXOO', 'OOXX', 'XXOO', 'OOX_')))).toContain(
+      '(1 empty cell)',
+    );
+  });
+
+  it('logs nothing when the board is invalid', () => {
+    expect(() => game.checkWinner(board('XXX_', '____', '____', '____'))).toThrow(InvalidBoardError);
+    expect(consoleInfo).not.toHaveBeenCalled();
   });
 });

@@ -10,17 +10,23 @@ Requires Node.js 18 or later.
 
 ```sh
 npm install
-npm start -- examples/x-top-row.txt
+npm start -- examples/x-top-row.txt         # read the board from a file
+npm start -- --board xxxxoo__o_______       # or type the 16 characters directly
 ```
 
 ```
-Winner: X
+[2026-12-02T09:26:44.268Z] INFO checkWinner: X has won with horizontal (0,0) (0,1) (0,2) (0,3)
 ```
 
-`npm start` compiles the TypeScript to `dist/` and runs it with the board file as its only
-argument. Example boards are in `examples/`: wins for X and O, a draw, an empty board, and
-the same board in both layouts. Errors such as a missing argument, a missing file or an
-invalid board print a message and exit with code 1.
+`npm start` compiles the TypeScript to `dist/` and runs it. Give it either:
+
+- **a board file** as the only argument, or
+- **`--board` followed by 16 characters**, read row by row from the top left (the
+  single-line layout below).
+
+Letters can be upper or lower case. Example boards are in `examples/`: wins for X and O, a
+draw, an empty board, and the same board in both layouts. A missing or extra argument
+prints the usage. A missing file or an invalid board logs an error. Both exit with code 1.
 
 ## Testing
 
@@ -34,7 +40,7 @@ so every file in `examples/` stays a valid board.
 
 ## Win conditions
 
-A player wins by holding all four cells of any of these shapes:
+A player wins by holding all four cells of these shapes:
 
 | Condition | Count | Cells |
 |---|---|---|
@@ -47,12 +53,17 @@ A player wins by holding all four cells of any of these shapes:
 That gives 20 winning shapes in total. Positions are `(row, column)`, counted from 0 at the
 top left.
 
+**All row and column numbers count from 0, everywhere:** in the code, in log lines and in
+error messages. Row 0 is the top row.
+
 The shapes are defined once, in `src/winConditions.ts`, as the `WIN_CONDITIONS` list. Each
 entry has:
 
-- a `kind` (`WinKind.Horizontal`, `Vertical`, `Diagonal`, `Corners` or `Box`)
-- a readable `label`, such as `row 1` or `2x2 box at row 2, column 3`
+- a `kind`: `WinKind.Horizontal`, `Vertical`, `Diagonal`, `Corners` or `Box`
 - the 4 `cells` it covers
+
+Shapes have no separate name field. Logs and errors identify a shape by its kind and its
+cells, so there is only one numbering to read.
 
 The list is built from `BOARD_SIZE` rather than typed out by hand. Adding a new kind of win
 means adding one more function to the list, and the win check will not need to change.
@@ -61,7 +72,8 @@ means adding one more function to the list, and the win check will not need to c
 
 ### Board file
 
-The program reads the board from a plain text file. Each character is one cell:
+The program reads the board from a plain text file, or from the `--board` argument (see
+Running). Each character is one cell:
 
 | Character | Meaning |
 |---|---|
@@ -97,8 +109,9 @@ File rules:
   file is an error.
 - **Empty cells are written as `_`.** An underscore is visible in any editor and is not
   stripped like a trailing space would be, so every row has a fixed width.
-- **Letters are uppercase only.** Anything other than `X`, `O` or `_` is an error,
-  including spaces.
+- **Letters are case-insensitive.** `x` and `o` are read as `X` and `O`. Each character is
+  uppercased as it is read, and error messages show the character as it was typed.
+  Anything other than `X`, `O` or `_` (in either case) is an error, including spaces.
 - **Line endings** can be LF or CRLF.
 - **A UTF-8 byte order mark** at the start of the file (which some Windows editors add) is
   ignored.
@@ -144,62 +157,39 @@ const board: Board = [
 
 ### `TicTacToe` class (`src/ticTacToe.ts`)
 
-| Method | Returns | Meaning |
-|---|---|---|
-| `checkWinner(board)` | `Player \| null` | `Player.X` or `Player.O` if they hold a winning shape, or `null` if there is no winner yet |
-| `anyMovesLeft(board)` | `boolean` | `true` if at least one cell is empty |
-| `isGameOver(board)` | `boolean` | `true` if there is a winner or no moves are left |
+Each method takes a `Board`, throws an `InvalidBoardError` if the board is malformed or
+impossible, and logs its result as a timestamped `INFO` line.
 
-The methods keep no state. Each one takes the board it should evaluate. Each one first
-runs `validateBoard` and throws an `InvalidBoardError` for any of the invalid boards listed
-below.
+- **`checkWinner(board): Player | null`**: the player holding a winning shape, or `null`.
+  Throws if both players hold one.
+- **`anyMovesLeft(board): boolean`**: `true` if any cell is empty. This does not mean the
+  game can continue, because a won board can still have empty cells. Use `isGameOver` for
+  that.
+- **`isGameOver(board): boolean`**: `true` if a player has won or the board is full.
 
-`checkWinner` checks all 20 shapes for both players instead of stopping at the first win.
-One player holding several shapes at once is fine. If both players hold a shape, it throws
-an `InvalidBoardError` that names each player's shapes, for example
-`Both players hold a winning shape (X: row 1; O: row 2)`.
+### `analyze(filePath)` and `analyzeText(boardText)` (`src/analyze.ts`)
 
-### `analyze(filePath)` (`src/analyze.ts`)
+`analyzeText` works the same way as `analyze`, but takes the board text directly instead
+of a file path. The `--board` option uses it.
 
 This is the whole pipeline in one call. It reads and parses the file, then runs
 `checkWinner` (which validates the board), and it returns the winner (`Player | null`).
 
-Everything runs inside one `try`/`catch`. Any failure (missing file, bad format, or any
-invalid board below) is logged to stderr and then rethrown, so callers
-still see the error. A log line looks like:
+Everything runs inside one `try`/`catch`. Any failure (missing file, bad format or invalid
+board) is logged to stderr and then rethrown, so callers still see the error. A log line
+looks like:
 
 ```
-[2026-12-02T09:03:10.786Z] ERROR Could not analyze board.txt: InvalidBoardError: Both players hold a winning shape (X: row 1; O: row 2). A real game ends at the first win.
+[2026-12-02T09:03:10.786Z] ERROR Could not analyze board.txt: InvalidBoardError: Both players hold a winning shape (X with horizontal (0,0) (0,1) (0,2) (0,3); O with horizontal (1,0) (1,1) (1,2) (1,3)). A real game ends at the first win.
 ```
 
 ### Command line
 
-`npm start -- <file>` prints `Winner: X`, `Winner: O` or `No winner` and exits with 0. If
-`analyze` fails, the logged error is the only output and the exit code is 1.
+The argument handling is in `src/cli.ts`. `src/index.ts` only calls it.
 
-## Invalid boards
-
-These boards throw an `InvalidBoardError` instead of returning a result:
-
-- The file is empty, or matches neither layout: 4 rows of 4 characters, or one line of 16.
-- A cell holds something other than `X`, `O` or `_`.
-- The piece counts are impossible: the numbers of `X` and `O` pieces differ by more
-  than 1. Players take turns, so one player can be at most one piece ahead.
-- Both players hold a winning shape. A real game stops at the first win, so this board
-  cannot come from play, and picking one winner would hide the bad input.
-- The winner has fewer pieces than the other player. The winning move ends the game, so
-  the winner moved last and cannot be behind. For example, if X wins, X has either the
-  same number of pieces as O (O moved first) or one more (X moved first).
-- A board built in code is not 4 rows of 4 cells, or a cell is not `Player.X`,
-  `Player.O` or `null`. Files are already checked by the parser, but `TicTacToe`
-  methods can also be called directly.
-
-## Interpretation choices
-
-The prompt leaves some points open. These are the choices made here:
-
-- **"Connect Four" means the win shapes only.** There is no gravity, so a piece can sit in any
-  cell, as in Tic-Tac-Toe.
-- **"Diagonal" means only the two full-length diagonals.** Shorter diagonals are not wins.
-- **Either player may move first.** The prompt does not say who starts, so X may be one
-  piece ahead of O, or O one piece ahead of X.
+- **`npm start -- <file>`** and **`npm start -- --board <16 characters>`** both print
+  `checkWinner`'s `INFO` log line (the winner and the winning cells, or `no winner`) and
+  exit with 0.
+- **If the analysis fails,** the logged error is the only output and the exit code is 1.
+- **Wrong arguments** (none, `--board` without a value, or extra values) print the usage
+  and exit with 1.

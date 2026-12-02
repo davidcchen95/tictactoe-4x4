@@ -1,7 +1,7 @@
 import { logError } from './logger';
-import { readBoardFile } from './parseBoard';
+import { parseBoard, readBoardFile } from './parseBoard';
 import { TicTacToe } from './ticTacToe';
-import { Player } from './types';
+import { Board, Player } from './types';
 
 /**
  * Reads, validates and evaluates a board file, and returns the winner (or null).
@@ -9,11 +9,22 @@ import { Player } from './types';
  * and then rethrown, so callers can still decide how to handle it.
  */
 export function analyze(filePath: string): Player | null {
+  return analyzeBoard(`Could not analyze ${filePath}`, () => readBoardFile(filePath));
+}
+
+/**
+ * Same as analyze, but for board text typed directly, such as the 16 characters
+ * "XXXXOO__O_______" given on the command line.
+ */
+export function analyzeText(boardText: string): Player | null {
+  return analyzeBoard(`Could not analyze board "${boardText}"`, () => parseBoard(boardText));
+}
+
+function analyzeBoard(errorContext: string, loadBoard: () => Board): Player | null {
   try {
-    const board = readBoardFile(filePath);
-    return new TicTacToe().checkWinner(board);
+    return new TicTacToe().checkWinner(loadBoard());
   } catch (error) {
-    logError(`Could not analyze ${filePath}`, error);
+    logError(errorContext, error);
     throw error;
   }
 }

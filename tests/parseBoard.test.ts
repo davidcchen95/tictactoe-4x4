@@ -46,6 +46,27 @@ describe('parseBoard with valid boards', () => {
   ])('accepts %s', (_description, text) => {
     expect(parseBoard(text)).toEqual(X_TOP_ROW_BOARD);
   });
+
+  it.each([
+    ['an all-lowercase grid', ['xxxx', 'oo__', 'o___', '____'].join('\n')],
+    ['a mixed-case grid', ['xXxX', 'Oo__', 'o___', '____'].join('\n')],
+    ['a lowercase single line', 'xxxxoo__o_______'],
+  ])('treats lowercase letters as uppercase in %s', (_description, text) => {
+    expect(parseBoard(text)).toEqual(X_TOP_ROW_BOARD);
+  });
+});
+
+describe('parseBoard error locations', () => {
+  // Rows and columns in messages count from 0, the same as Position.
+  it.each([
+    ['a short row', ['XXXX', 'OO_', 'O___', '____'], 'Row 1 has 3 characters'],
+    ['a bad character', ['XXXX', 'OO__', 'O__#', '____'], 'Invalid character "#" at row 2, column 3'],
+    ['a bad first character', ['?XXX', 'OO__', 'O___', '____'], 'Invalid character "?" at row 0, column 0'],
+    // The message shows the character as typed, not uppercased.
+    ['a bad lowercase letter', ['XXXX', 'OO__', 'O_z_', '____'], 'Invalid character "z" at row 2, column 2'],
+  ])('reports %s with 0-based row and column', (_description, rows, expectedMessage) => {
+    expect(() => parseBoard(rows.join('\n'))).toThrow(expectedMessage);
+  });
 });
 
 describe('readBoardFile', () => {

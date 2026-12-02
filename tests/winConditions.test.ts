@@ -34,9 +34,9 @@ describe('WIN_CONDITIONS', () => {
   it('gives every shape 4 distinct cells on the board', () => {
     const isOnBoard = (index: number) => index >= 0 && index < BOARD_SIZE;
     for (const condition of WIN_CONDITIONS) {
-      expect(new Set(cellSetKey(condition.cells).split(' ')).size, condition.label).toBe(4);
+      expect(new Set(cellSetKey(condition.cells).split(' ')).size, cellSetKey(condition.cells)).toBe(4);
       for (const { row, column } of condition.cells) {
-        expect(isOnBoard(row) && isOnBoard(column), condition.label).toBe(true);
+        expect(isOnBoard(row) && isOnBoard(column), cellSetKey(condition.cells)).toBe(true);
       }
     }
   });

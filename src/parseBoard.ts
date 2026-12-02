@@ -15,7 +15,7 @@ export function readBoardFile(filePath: string): Board {
 }
 
 /**
- * Parses board text where each cell is X, O or _ (empty), in one of two layouts:
+ * Parses board text where each cell is X, O or _ (empty), in either case, in one of two layouts:
  * - a 4x4 grid: 4 lines of 4 characters
  * - a single line of 16 characters, read row by row from the top left
  * Throws InvalidBoardError if the text does not match either layout.
@@ -54,14 +54,19 @@ function splitSingleLine(line: string): string[] {
 function parseRow(row: string, rowIndex: number): Cell[] {
   if (row.length !== BOARD_SIZE) {
     throw new InvalidBoardError(
-      `Row ${rowIndex + 1} has ${row.length} characters, expected ${BOARD_SIZE}.`,
+      `Row ${rowIndex} has ${row.length} characters, expected ${BOARD_SIZE}.`,
     );
   }
   return [...row].map((symbol, columnIndex) => parseCell(symbol, rowIndex, columnIndex));
 }
 
+/**
+ * Input is case-insensitive: each character is uppercased before matching, so x and o work.
+ * This is done per cell rather than on the whole text, so error messages show the character
+ * as typed and the row lengths cannot change (some characters, like ß, uppercase to two).
+ */
 function parseCell(symbol: string, rowIndex: number, columnIndex: number): Cell {
-  switch (symbol) {
+  switch (symbol.toUpperCase()) {
     case Player.X:
       return Player.X;
     case Player.O:
@@ -70,7 +75,7 @@ function parseCell(symbol: string, rowIndex: number, columnIndex: number): Cell 
       return null;
     default:
       throw new InvalidBoardError(
-        `Invalid character "${symbol}" at row ${rowIndex + 1}, column ${columnIndex + 1}. ` +
+        `Invalid character "${symbol}" at row ${rowIndex}, column ${columnIndex}. ` +
           `Use X, O or ${EMPTY_SYMBOL}.`,
       );
   }

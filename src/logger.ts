@@ -1,5 +1,14 @@
+/** Writes a timestamped info line to stdout, e.g. "[2026-...Z] INFO message". */
+export function logInfo(message: string): void {
+  console.info(`${timestamp()} INFO ${message}`);
+}
+
 /** Writes a timestamped error line to stderr, e.g. "[2026-...Z] ERROR context: Name: message". */
 export function logError(context: string, error: unknown): void {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  console.error(`[${new Date().toISOString()}] ERROR ${context}: ${detail}`);
+  console.error(`${timestamp()} ERROR ${context}: ${detail}`);
+}
+
+function timestamp(): string {
+  return `[${new Date().toISOString()}]`;
 }

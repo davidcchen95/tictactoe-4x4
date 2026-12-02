@@ -22,9 +22,9 @@ export function validateBoard(board: Board): void {
   const oCount = countPieces(board, Player.O);
   checkPieceCounts(xCount, oCount);
 
-  const winner = findWinner(board);
-  if (winner) {
-    checkWinnerMovedLast(winner, xCount, oCount);
+  const win = findWinner(board);
+  if (win) {
+    checkWinnerMovedLast(win.player, xCount, oCount);
   }
 }
 
@@ -35,12 +35,12 @@ function checkShape(board: Board): void {
   }
   board.forEach((row, rowIndex) => {
     if (!Array.isArray(row) || row.length !== BOARD_SIZE) {
-      throw new InvalidBoardError(`Row ${rowIndex + 1} must have ${BOARD_SIZE} cells.`);
+      throw new InvalidBoardError(`Row ${rowIndex} must have ${BOARD_SIZE} cells.`);
     }
     row.forEach((cell, columnIndex) => {
       if (!VALID_CELLS.includes(cell)) {
         throw new InvalidBoardError(
-          `Invalid cell ${JSON.stringify(cell)} at row ${rowIndex + 1}, column ${columnIndex + 1}. ` +
+          `Invalid cell ${JSON.stringify(cell)} at row ${rowIndex}, column ${columnIndex}. ` +
             'Use Player.X, Player.O or null.',
         );
       }

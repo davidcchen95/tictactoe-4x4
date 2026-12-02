@@ -21,8 +21,6 @@ export interface Position {
 /** One winning shape: a player who holds every one of its cells wins. */
 export interface WinCondition {
   kind: WinKind;
-  /** Human-readable name, e.g. "row 1" or "2x2 box at row 2, column 3" (1-based). */
-  label: string;
   cells: Position[];
 }
 
@@ -41,7 +39,6 @@ export const WIN_CONDITIONS: readonly WinCondition[] = [
 function horizontalLines(): WinCondition[] {
   return indexes(BOARD_SIZE).map((row) => ({
     kind: WinKind.Horizontal,
-    label: `row ${row + 1}`,
     cells: indexes(BOARD_SIZE).map((column) => ({ row, column })),
   }));
 }
@@ -49,7 +46,6 @@ function horizontalLines(): WinCondition[] {
 function verticalLines(): WinCondition[] {
   return indexes(BOARD_SIZE).map((column) => ({
     kind: WinKind.Vertical,
-    label: `column ${column + 1}`,
     cells: indexes(BOARD_SIZE).map((row) => ({ row, column })),
   }));
 }
@@ -58,12 +54,10 @@ function diagonals(): WinCondition[] {
   return [
     {
       kind: WinKind.Diagonal,
-      label: 'diagonal from top left',
       cells: indexes(BOARD_SIZE).map((i) => ({ row: i, column: i })),
     },
     {
       kind: WinKind.Diagonal,
-      label: 'diagonal from top right',
       cells: indexes(BOARD_SIZE).map((i) => ({ row: i, column: LAST_INDEX - i })),
     },
   ];
@@ -72,7 +66,6 @@ function diagonals(): WinCondition[] {
 function fourCorners(): WinCondition {
   return {
     kind: WinKind.Corners,
-    label: 'all four corners',
     cells: [
       { row: 0, column: 0 },
       { row: 0, column: LAST_INDEX },
@@ -82,7 +75,7 @@ function fourCorners(): WinCondition {
   };
 }
 
-/** Every 2x2 square of adjacent cells, named by its top-left cell. */
+/** Every 2x2 square of adjacent cells. */
 function boxes(): WinCondition[] {
   const boxStarts = indexes(BOARD_SIZE - BOX_SIZE + 1);
   function cellsForBox(startRow: number, startColumn: number) {
@@ -96,7 +89,6 @@ function boxes(): WinCondition[] {
   return boxStarts.flatMap((startRow) =>
     boxStarts.map((startColumn) => ({
       kind: WinKind.Box,
-      label: `2x2 box at row ${startRow + 1}, column ${startColumn + 1}`,
       cells: cellsForBox(startRow, startColumn),
     })),
   );
