@@ -89,8 +89,9 @@ means adding one more function to the list, and the win check will not need to c
 ## Board size (NxN)
 
 The board size is set in one place: `BOARD_SIZE` in `src/types/board.ts`, which is
-currently `4`. The parser, the board validation and the win shapes are all built from it,
-so changing it gives an NxN game:
+currently `4`. `CELL_COUNT` (`BOARD_SIZE x BOARD_SIZE`) sits next to it. The parser, the
+board validation, the win shapes and the CLI usage message are all built from these two
+values, so changing `BOARD_SIZE` and rebuilding gives an NxN game:
 
 - **Rows, columns and diagonals** need all N cells.
 - **The corners** are still the 4 corner cells.
@@ -101,8 +102,29 @@ This was checked by hand with `BOARD_SIZE = 5`: 29 win shapes, and wins by row, 
 anti-diagonal, corners and box were all found.
 
 **The unit tests cover the 4x4 case only.** They use 4x4 boards and expect 4x4 shape
-counts, so they will fail if `BOARD_SIZE` is changed. The CLI usage message and the files
-in `examples/` are also written for 4x4.
+counts, so they will fail if `BOARD_SIZE` is changed. The files in `examples/` are also
+4x4.
+
+### Changes needed for any board size at runtime
+
+Today the size is fixed when the code is built. To accept boards of any size without
+editing `BOARD_SIZE`:
+
+1. **Take the size from the board.**
+   - `parseBoard` sets the size from the number of lines, or from the square root of a
+     single line's length.
+   - `validateBoard` checks the board is square (`board.length` rows of `board.length`
+     cells) instead of comparing with `BOARD_SIZE`.
+2. **Generate win shapes per size.** Replace the `WIN_CONDITIONS` constant with
+   `winConditionsFor(size)`, cached by size. `findWinner` would call it with
+   `board.length`.
+3. **Remove the global constants.** Then drop `BOARD_SIZE` and `CELL_COUNT`, and make the
+   usage message describe "N² characters" in general.
+4. **Set a minimum size.** Below 2x2 the shapes stop making sense, because a 1x1 "box"
+   and its corners are the same cell. Reject smaller boards in `validateBoard`.
+5. **Run the tests on more than one size.** Wrap the size-specific tests in
+   `describe.each([4, 5])` with boards generated for each size, and add a 5x5 example
+   board.
 
 ## Inputs
 
@@ -162,8 +184,18 @@ Checking is split into two layers:
 1. `parseBoard` / `readBoardFile` (`src/utils/parseBoard.ts`) check the text format and build
    the `Board`.
 2. `validateBoard` (`src/validateBoard.ts`) checks the board itself: its shape, and that
-   it could come from a real game. Every `TicTacToe` method runs it first, so boards
-   built in code are checked as well as boards read from files.
+   it could come from a real game. Every `TicTacToe` method runs it once, so boards built
+   in code are checked as well as boards read from files. It returns a summary (winner,
+   piece counts, empty cells) that the method answers from, so the board is not scanned
+   twice.
+
+`TicTacToe` logs each result through a `Logger` passed to its constructor. The default is
+the console. Pass `silentLogger` from `src/utils/logger.ts` for no output:
+
+```ts
+new TicTacToe();               // logs INFO lines to the console
+new TicTacToe(silentLogger);   // no output
+```
 
 The board types live in `src/types/board.ts`:
 

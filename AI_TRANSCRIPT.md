@@ -806,3 +806,115 @@ replaced them:
 - the README "Board size (NxN)" section
 - `BOARD_SIZE` / `CELL_COUNT` used throughout the source
 - the ESLint setup
+
+---
+
+## 28. Code structure suggestions
+
+**David:**
+> Any suggestions for improve in terms of code structure?
+
+**Claude:** Reviewed the source (about 490 lines across 12 files) and suggested these
+changes, most valuable first. No code was changed.
+
+1. **Make the board size a parameter, not a constant.** `BOARD_SIZE` is a module
+   constant, so an NxN game means editing source, and the tests can only ever check one
+   size. Instead, take the size from the board (`board.length`) or pass it in, and turn
+   `WIN_CONDITIONS` into a cached `winConditionsFor(size)`. Then the same test suite
+   could run on 4x4 and 5x5. This matters most given the NxN goal.
+2. **Check each board once.** At the time of this review:
+   - `checkWinner` and `isGameOver` each call `validateBoard`, which runs `findWinner`,
+     and then they call `findWinner` again.
+   - Validation and winner detection are tangled together: `validateBoard` imports
+     `findWinner` for the winner-moved-last rule.
+   
+   Suggested fix: one function that checks the board and returns a summary (winner, piece
+   counts, empty cells), which the three methods read from.
+3. **Keep logging out of the core class.** `TicTacToe` writes to the console directly,
+   so every test has to mock `console.info`, and anyone using the class gets console
+   output. Instead, pass in a logger (defaulting to the console logger), or log from the
+   CLI layer only.
+4. **Optionally, construct `TicTacToe` with the board** (`new TicTacToe(board)`). The
+   board would be checked once in the constructor, and `checkWinner()`, `anyMovesLeft()`
+   and `isGameOver()` would take no arguments. The assignment allows "params, if any",
+   so this fits. It is a natural home for item 2, but it changes the public API.
+5. **Smaller items:**
+   - `describeWin`, which formats text, lives in `findWinner.ts` (logic). It could move
+     next to the logger.
+   - The game-logic files could go in `src/game/`, matching `utils/` and `types/`.
+   - `analyze.ts` could be named for what it does (load a board, then run
+     `checkWinner`).
+
+Claude recommended items 1 and 2 together as the next step, and suggested keeping the
+current method signatures unless David wants item 4.
+
+---
+
+## 29. Single board check and an injectable logger
+
+**David:**
+> Let's do 2 and 3. Just specify the changes needed to make it work for nxn boards in the
+> readme
+
+*(David rewound the conversation to just before this message, and the app restored the
+files. Claude checked first: the code matched commit `e8b5a58`, and only
+`AI_TRANSCRIPT.md` had changes, namely entry 28.)*
+
+**Claude:**
+
+- **Item 2, checking each board once:**
+  - `validateBoard` now returns a `BoardSummary` (`{ win, xCount, oCount, emptyCells }`,
+    in the new `src/types/boardSummary.ts`) instead of `void`.
+  - `checkWinner`, `anyMovesLeft` and `isGameOver` each call it once and answer from the
+    summary. Previously `checkWinner` and `isGameOver` ran `findWinner` twice per call.
+  - `ticTacToe.ts` no longer imports `findWinner` (apart from `describeWin` for message
+    text), and its own `countEmptyCells` was removed.
+  - `countPieces` in `validateBoard` became `countCells(board, value)`, so it can count
+    empty cells too.
+- **Item 3, logging moved out of the core class:**
+  - New `Logger` interface (`src/types/logger.ts`) with one method, `info(message)`.
+  - `src/utils/logger.ts` now exports `consoleLogger`, which uses `logInfo` and is the
+    default, and `silentLogger`, which discards everything.
+  - `TicTacToe` takes the logger as an optional constructor argument. `new TicTacToe()`
+    still logs to the console, so the CLI and terminal use are unchanged.
+- **Tests:**
+  - `ticTacToe.test.ts` no longer mocks `console.info`. The game uses `silentLogger`, and
+    the logging tests use a small recording logger, so they compare the plain message
+    without the timestamp.
+  - A new test checks that the default constructor logs a timestamped line to the
+    console.
+  - Two new `validateBoard` tests check the returned summary (counts, empty cells, and the
+    winner's shapes).
+- **Results:** 105 tests pass, `npm run typecheck` passes, and `npm run lint` is clean.
+  The CLI still prints the INFO line.
+- **README, NxN:** the Board size section now has a "Changes needed for any board size at
+  runtime" list:
+  1. take the size from the board in `parseBoard` and `validateBoard`
+  2. `winConditionsFor(size)`, cached by size, instead of the `WIN_CONDITIONS` constant
+  3. drop the global `BOARD_SIZE` and `CELL_COUNT`
+  4. a minimum size of 2
+  5. run the tests on several sizes with `describe.each`
+  
+  Item 1 from entry 28 was not implemented, as David asked.
+- **README, other fixes:**
+  - The section had also said the usage message was 4x4-only. That has not been true
+    since entry 25, so the line was removed.
+  - Added a note on the `Logger` constructor argument to the "In code" section.
+- **Mistake along the way:** Claude's first attempt to replace the README section used a
+  shell command that read the new text from an environment variable Claude had not set.
+  It deleted the old section without inserting the new one. Claude checked the diff
+  (only that section was gone) and inserted the section with a direct edit.
+
+---
+
+## 30. Commit and push
+
+**David:**
+> Yes, push it
+
+**Claude:** Committed entries 28 and 29 and pushed `main` to GitHub:
+
+- the code structure suggestions
+- the single board check (`BoardSummary`)
+- the injectable `Logger`
+- the README's NxN change list

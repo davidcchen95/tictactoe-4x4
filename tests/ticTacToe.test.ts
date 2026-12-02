@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InvalidBoardError } from '../src/types/errors';
+import { Logger } from '../src/types/logger';
 import { parseBoard } from '../src/utils/parseBoard';
+import { silentLogger } from '../src/utils/logger';
 import { TicTacToe } from '../src/ticTacToe';
 import { Board, Player } from '../src/types/board';
 
@@ -9,17 +11,8 @@ function board(...rows: string[]) {
   return parseBoard(rows.join('\n'));
 }
 
-const game = new TicTacToe();
-
-// Every method logs its result; capture the logs so test output stays clean and the
-// logging tests below can check them.
-let consoleInfo: MockInstance<typeof console.info>;
-beforeEach(() => {
-  consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
-});
-afterEach(() => {
-  consoleInfo.mockRestore();
-});
+// The logging tests below use their own recording logger; everything else stays quiet.
+const game = new TicTacToe(silentLogger);
 
 /** Full board where no shape is held by one player: rows and columns alternate in pairs. */
 const DRAW = board('XXOO', 'OOXX', 'XXOO', 'OOXX');
@@ -106,16 +99,13 @@ describe('TicTacToe.isGameOver', () => {
 });
 
 describe('TicTacToe info logging', () => {
-  /** Calls a method and returns the single line it logged. */
-  function loggedLine(call: () => unknown): string {
-    call();
-    expect(consoleInfo).toHaveBeenCalledOnce();
-    return consoleInfo.mock.calls[0][0];
-  }
-
-  /** The part of a log line after "[timestamp] INFO ". */
-  function messageOf(line: string): string {
-    return line.replace(/^\[[^\]]+\] INFO /, '');
+  /** Calls a method on a game with a recording logger and returns the single message it logged. */
+  function loggedMessage(call: (game: TicTacToe) => unknown): string {
+    const messages: string[] = [];
+    const recordingLogger: Logger = { info: (message) => messages.push(message) };
+    call(new TicTacToe(recordingLogger));
+    expect(messages).toHaveLength(1);
+    return messages[0];
   }
 
   const xWonWithMovesLeft = board('XXXX', 'OOO_', '____', '____');
@@ -123,23 +113,21 @@ describe('TicTacToe info logging', () => {
   const inProgress = board('XO__', '____', '____', '____');
 
   it.each([
-    ['checkWinner with a winner', () => game.checkWinner(xWonWithMovesLeft), `checkWinner: X has won with ${xTopRow}`],
-    ['checkWinner without a winner', () => game.checkWinner(DRAW), 'checkWinner: no winner'],
-    ['anyMovesLeft with free cells', () => game.anyMovesLeft(xWonWithMovesLeft), 'anyMovesLeft: true (9 empty cells)'],
-    ['anyMovesLeft on a full board', () => game.anyMovesLeft(DRAW), 'anyMovesLeft: false (0 empty cells)'],
-    ['isGameOver after a win', () => game.isGameOver(xWonWithMovesLeft), `isGameOver: true (X has won with ${xTopRow})`],
-    ['isGameOver on a draw', () => game.isGameOver(DRAW), 'isGameOver: true (board is full with no winner)'],
-    ['isGameOver mid-game', () => game.isGameOver(inProgress), 'isGameOver: false (no winner, 14 empty cells)'],
-  ])('logs one timestamped INFO line for %s', (_description, call, expectedMessage) => {
-    const line = loggedLine(call);
-    expect(line).toMatch(/^\[\d{4}-\d{2}-\d{2}T[\d:.]+Z\] INFO /);
-    expect(messageOf(line)).toBe(expectedMessage);
+    ['checkWinner with a winner', (g: TicTacToe) => g.checkWinner(xWonWithMovesLeft), `checkWinner: X has won with ${xTopRow}`],
+    ['checkWinner without a winner', (g: TicTacToe) => g.checkWinner(DRAW), 'checkWinner: no winner'],
+    ['anyMovesLeft with free cells', (g: TicTacToe) => g.anyMovesLeft(xWonWithMovesLeft), 'anyMovesLeft: true (9 empty cells)'],
+    ['anyMovesLeft on a full board', (g: TicTacToe) => g.anyMovesLeft(DRAW), 'anyMovesLeft: false (0 empty cells)'],
+    ['isGameOver after a win', (g: TicTacToe) => g.isGameOver(xWonWithMovesLeft), `isGameOver: true (X has won with ${xTopRow})`],
+    ['isGameOver on a draw', (g: TicTacToe) => g.isGameOver(DRAW), 'isGameOver: true (board is full with no winner)'],
+    ['isGameOver mid-game', (g: TicTacToe) => g.isGameOver(inProgress), 'isGameOver: false (no winner, 14 empty cells)'],
+  ])('logs one message for %s', (_description, call, expectedMessage) => {
+    expect(loggedMessage(call)).toBe(expectedMessage);
   });
 
   it('lists the cells of every winning shape, in WIN_CONDITIONS order', () => {
     // X holds the top row, the diagonal from top left and the top-left 2x2 box.
     const manyShapes = board('XXXX', 'XXOO', 'OOXO', '_OOX');
-    expect(messageOf(loggedLine(() => game.checkWinner(manyShapes)))).toBe(
+    expect(loggedMessage((g) => g.checkWinner(manyShapes))).toBe(
       'checkWinner: X has won with ' +
         'horizontal (0,0) (0,1) (0,2) (0,3), ' +
         'diagonal (0,0) (1,1) (2,2) (3,3), ' +
@@ -149,19 +137,32 @@ describe('TicTacToe info logging', () => {
 
   it('lists the four corner cells for a corners win', () => {
     const cornersWin = board('X__X', '_OO_', '_O__', 'X__X');
-    expect(messageOf(loggedLine(() => game.checkWinner(cornersWin)))).toBe(
+    expect(loggedMessage((g) => g.checkWinner(cornersWin))).toBe(
       'checkWinner: X has won with corners (0,0) (0,3) (3,0) (3,3)',
     );
   });
 
   it('uses the singular for one empty cell', () => {
-    expect(loggedLine(() => game.anyMovesLeft(board('XXOO', 'OOXX', 'XXOO', 'OOX_')))).toContain(
+    expect(loggedMessage((g) => g.anyMovesLeft(board('XXOO', 'OOXX', 'XXOO', 'OOX_')))).toContain(
       '(1 empty cell)',
     );
   });
 
   it('logs nothing when the board is invalid', () => {
-    expect(() => game.checkWinner(board('XXX_', '____', '____', '____'))).toThrow(InvalidBoardError);
-    expect(consoleInfo).not.toHaveBeenCalled();
+    const messages: string[] = [];
+    const recordingGame = new TicTacToe({ info: (message) => messages.push(message) });
+    expect(() => recordingGame.checkWinner(board('XXX_', '____', '____', '____'))).toThrow(InvalidBoardError);
+    expect(messages).toEqual([]);
+  });
+
+  it('logs to the console by default', () => {
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      new TicTacToe().checkWinner(DRAW);
+      expect(consoleInfo).toHaveBeenCalledOnce();
+      expect(consoleInfo.mock.calls[0][0]).toMatch(/^\[.+\] INFO checkWinner: no winner$/);
+    } finally {
+      consoleInfo.mockRestore();
+    }
   });
 });

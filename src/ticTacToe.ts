@@ -1,21 +1,28 @@
-import { describeWin, findWinner } from './findWinner';
-import { logInfo } from './utils/logger';
+import { describeWin } from './findWinner';
 import { Board, Player } from './types/board';
+import { Logger } from './types/logger';
+import { consoleLogger } from './utils/logger';
 import { validateBoard } from './validateBoard';
 
 /**
- * Evaluates BOARD_SIZE x BOARD_SIZE boards. Methods keep no state; each takes the board to evaluate.
- * Every method first checks the board with validateBoard and throws InvalidBoardError
- * if it is malformed or could not come from a real game.
- * Every method logs its result to the console with logInfo, so the class can be used
- * directly from a terminal without extra printing.
+ * Evaluates BOARD_SIZE x BOARD_SIZE boards. Methods keep no state; each takes the board to
+ * evaluate.
+ *
+ * Every method checks the board once with validateBoard, which throws InvalidBoardError if
+ * it is malformed or could not come from a real game, and answers from the summary it
+ * returns.
+ *
+ * Every method sends a one-line description of its result to the logger. The default
+ * logs to the console, so the class works straight from a terminal. Pass silentLogger
+ * (or your own Logger) to change that.
  */
 export class TicTacToe {
+  constructor(private readonly logger: Logger = consoleLogger) {}
+
   /** Returns the player holding a winning shape, or null if nobody has won. */
   public checkWinner(board: Board): Player | null {
-    validateBoard(board);
-    const win = findWinner(board);
-    logInfo(`checkWinner: ${win ? describeWin(win) : 'no winner'}`);
+    const { win } = validateBoard(board);
+    this.logger.info(`checkWinner: ${win ? describeWin(win) : 'no winner'}`);
     return win?.player ?? null;
   }
 
@@ -27,18 +34,15 @@ export class TicTacToe {
    * Use isGameOver to decide whether another move may be played.
    */
   public anyMovesLeft(board: Board): boolean {
-    validateBoard(board);
-    const emptyCells = countEmptyCells(board);
+    const { emptyCells } = validateBoard(board);
     const movesLeft = emptyCells > 0;
-    logInfo(`anyMovesLeft: ${movesLeft} (${emptyCells} empty ${pluralCells(emptyCells)})`);
+    this.logger.info(`anyMovesLeft: ${movesLeft} (${emptyCells} empty ${pluralCells(emptyCells)})`);
     return movesLeft;
   }
 
   /** Returns true if a player has won or the board is full. */
   public isGameOver(board: Board): boolean {
-    validateBoard(board);
-    const win = findWinner(board);
-    const emptyCells = countEmptyCells(board);
+    const { win, emptyCells } = validateBoard(board);
     const gameOver = win !== null || emptyCells === 0;
 
     let reason: string;
@@ -49,13 +53,9 @@ export class TicTacToe {
     } else {
       reason = `no winner, ${emptyCells} empty ${pluralCells(emptyCells)}`;
     }
-    logInfo(`isGameOver: ${gameOver} (${reason})`);
+    this.logger.info(`isGameOver: ${gameOver} (${reason})`);
     return gameOver;
   }
-}
-
-function countEmptyCells(board: Board): number {
-  return board.flat().filter((cell) => cell === null).length;
 }
 
 function pluralCells(count: number): string {

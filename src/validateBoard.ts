@@ -1,6 +1,7 @@
-import { InvalidBoardError } from './types/errors';
 import { findWinner } from './findWinner';
-import { BOARD_SIZE, Board, Player } from './types/board';
+import { BOARD_SIZE, Board, Cell, Player } from './types/board';
+import { BoardSummary } from './types/boardSummary';
+import { InvalidBoardError } from './types/errors';
 
 /** Players take turns, so neither can ever be more than this many pieces ahead. */
 const MAX_PIECE_DIFFERENCE = 1;
@@ -14,18 +15,22 @@ const VALID_CELLS: readonly unknown[] = [Player.X, Player.O, null];
  * 3. at most one player has won
  * 4. the winner, if any, is not behind on pieces
  * Throws InvalidBoardError on the first rule that fails.
+ *
+ * Returns what it learned along the way (winner, piece counts, empty cells), so callers
+ * such as TicTacToe can answer from this one scan instead of checking the board again.
  */
-export function validateBoard(board: Board): void {
+export function validateBoard(board: Board): BoardSummary {
   checkShape(board);
 
-  const xCount = countPieces(board, Player.X);
-  const oCount = countPieces(board, Player.O);
+  const xCount = countCells(board, Player.X);
+  const oCount = countCells(board, Player.O);
   checkPieceCounts(xCount, oCount);
 
   const win = findWinner(board);
   if (win) {
     checkWinnerMovedLast(win.player, xCount, oCount);
   }
+  return { win, xCount, oCount, emptyCells: countCells(board, null) };
 }
 
 /** Boards built in code bypass the file parser, so their shape and cells are checked here. */
@@ -70,6 +75,6 @@ function checkWinnerMovedLast(winner: Player, xCount: number, oCount: number): v
   }
 }
 
-function countPieces(board: Board, player: Player): number {
-  return board.flat().filter((cell) => cell === player).length;
+function countCells(board: Board, value: Cell): number {
+  return board.flat().filter((cell) => cell === value).length;
 }

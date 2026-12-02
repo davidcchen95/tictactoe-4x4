@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidBoardError } from '../src/types/errors';
 import { parseBoard } from '../src/utils/parseBoard';
-import { Board } from '../src/types/board';
+import { Board, Player } from '../src/types/board';
+import { WinKind } from '../src/types/winCondition';
 import { validateBoard } from '../src/validateBoard';
 
 /** Builds a board from 4 row strings, using the board file format. */
@@ -62,5 +63,23 @@ describe('validateBoard shape check for boards built in code', () => {
     ['an empty string instead of null', [emptyRow(), emptyRow(), emptyRow(), ['', null, null, null]], 'Invalid cell "" at row 3, column 0'],
   ])('rejects %s', (_description, malformedBoard, expectedMessage) => {
     expect(() => validateBoard(malformedBoard as Board)).toThrow(expectedMessage);
+  });
+});
+
+describe('validateBoard summary', () => {
+  it('returns the piece counts, empty cells and no winner for a board in progress', () => {
+    expect(validateBoard(board('XO__', 'X___', 'O___', '____'))).toEqual({
+      win: null,
+      xCount: 2,
+      oCount: 2,
+      emptyCells: 12,
+    });
+  });
+
+  it('returns the winner and their shapes', () => {
+    const summary = validateBoard(board('XXXX', 'OOO_', '____', '____'));
+    expect(summary.win?.player).toBe(Player.X);
+    expect(summary.win?.shapes.map((shape) => shape.kind)).toEqual([WinKind.Horizontal]);
+    expect([summary.xCount, summary.oCount, summary.emptyCells]).toEqual([4, 3, 9]);
   });
 });
