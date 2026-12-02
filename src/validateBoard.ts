@@ -9,7 +9,7 @@ const VALID_CELLS: readonly unknown[] = [Player.X, Player.O, null];
 
 /**
  * Checks that a board is well formed and could come from a real game:
- * 1. it is 4x4 and every cell is Player.X, Player.O or null
+ * 1. it is BOARD_SIZE x BOARD_SIZE and every cell is Player.X, Player.O or null
  * 2. the piece counts differ by at most 1
  * 3. at most one player has won
  * 4. the winner, if any, is not behind on pieces

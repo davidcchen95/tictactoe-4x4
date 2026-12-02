@@ -5,8 +5,9 @@ const LAST_INDEX = BOARD_SIZE - 1;
 const BOX_SIZE = 2;
 
 /**
- * Every winning shape on the board: 4 rows, 4 columns, 2 diagonals,
- * the 4 corners and 9 2x2 boxes (20 in total).
+ * Every winning shape on the board: BOARD_SIZE rows, BOARD_SIZE columns, 2 diagonals,
+ * the 4 corners and (BOARD_SIZE - 1)² 2x2 boxes. With BOARD_SIZE = 4 that is
+ * 4 + 4 + 2 + 1 + 9 = 20 shapes.
  */
 export const WIN_CONDITIONS: readonly WinCondition[] = [
   ...horizontalLines(),

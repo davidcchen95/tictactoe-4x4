@@ -1,11 +1,12 @@
 import { analyze, analyzeText } from './analyze';
+import { CELL_COUNT } from './types/board';
 
 const BOARD_OPTION = '--board';
 
 export const USAGE = [
   'Usage:',
   '  npm start -- <board-file.txt>',
-  `  npm start -- ${BOARD_OPTION} <16 characters, e.g. XXXXOO__O_______>`,
+  `  npm start -- ${BOARD_OPTION} <${CELL_COUNT} characters of X, O or _, row by row>`,
 ].join('\n');
 
 /**

@@ -1,8 +1,10 @@
-# 4x4 Tic-Tac-Toe Evaluator
+# Tic-Tac-Toe Evaluator
 
 A TypeScript evaluator for a 4x4 Tic-Tac-Toe / Connect Four board. Given a board, it
 reports the winner (if any), whether any moves are left, and whether the game is over.
-There is no UI. The project is only about the win conditions.
+There is no UI. The project is only about the win conditions. 
+
+--Can be extended to support NxN boards, see Board size (NxN) section--
 
 ## Running
 
@@ -33,10 +35,12 @@ prints the usage. A missing file or an invalid board logs an error. Both exit wi
 ```sh
 npm test           # run the unit tests (Vitest)
 npm run typecheck  # type-check the source and the tests
+npm run lint       # ESLint with the recommended JS and TypeScript rules
 ```
 
 Tests live in `tests/`. Boards that are meant to be invalid are kept in `tests/fixtures/`,
-so every file in `examples/` stays a valid board.
+so every file in `examples/` stays a valid board. The tests cover the 4x4 board only (see
+Board size).
 
 ## Project layout
 
@@ -81,6 +85,24 @@ cells, so there is only one numbering to read.
 
 The list is built from `BOARD_SIZE` rather than typed out by hand. Adding a new kind of win
 means adding one more function to the list, and the win check will not need to change.
+
+## Board size (NxN)
+
+The board size is set in one place: `BOARD_SIZE` in `src/types/board.ts`, which is
+currently `4`. The parser, the board validation and the win shapes are all built from it,
+so changing it gives an NxN game:
+
+- **Rows, columns and diagonals** need all N cells.
+- **The corners** are still the 4 corner cells.
+- **Boxes** stay 2x2 (`BOX_SIZE` in `src/winConditions.ts`), so there are (N-1)² of them.
+- **A typed `--board`** needs N² characters.
+
+This was checked by hand with `BOARD_SIZE = 5`: 29 win shapes, and wins by row, diagonal,
+anti-diagonal, corners and box were all found.
+
+**The unit tests cover the 4x4 case only.** They use 4x4 boards and expect 4x4 shape
+counts, so they will fail if `BOARD_SIZE` is changed. The CLI usage message and the files
+in `examples/` are also written for 4x4.
 
 ## Inputs
 
@@ -165,36 +187,6 @@ const board: Board = [
   [Player.O, null, null, null],
   [null, null, null, null],
 ];
-```
-
-## Outputs
-
-### `TicTacToe` class (`src/ticTacToe.ts`)
-
-Each method takes a `Board`, throws an `InvalidBoardError` if the board is malformed or
-impossible, and logs its result as a timestamped `INFO` line.
-
-- **`checkWinner(board): Player | null`**: the player holding a winning shape, or `null`.
-  Throws if both players hold one.
-- **`anyMovesLeft(board): boolean`**: `true` if any cell is empty. This does not mean the
-  game can continue, because a won board can still have empty cells. Use `isGameOver` for
-  that.
-- **`isGameOver(board): boolean`**: `true` if a player has won or the board is full.
-
-### `analyze(filePath)` and `analyzeText(boardText)` (`src/analyze.ts`)
-
-`analyzeText` works the same way as `analyze`, but takes the board text directly instead
-of a file path. The `--board` option uses it.
-
-This is the whole pipeline in one call. It reads and parses the file, then runs
-`checkWinner` (which validates the board), and it returns the winner (`Player | null`).
-
-Everything runs inside one `try`/`catch`. Any failure (missing file, bad format or invalid
-board) is logged to stderr and then rethrown, so callers still see the error. A log line
-looks like:
-
-```
-[2026-12-02T09:03:10.786Z] ERROR Could not analyze board.txt: InvalidBoardError: Both players hold a winning shape (X with horizontal (0,0) (0,1) (0,2) (0,3); O with horizontal (1,0) (1,1) (1,2) (1,3)). A real game ends at the first win.
 ```
 
 ### Command line

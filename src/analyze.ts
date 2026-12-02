@@ -13,8 +13,8 @@ export function analyze(filePath: string): Player | null {
 }
 
 /**
- * Same as analyze, but for board text typed directly, such as the 16 characters
- * "XXXXOO__O_______" given on the command line.
+ * Same as analyze, but for board text typed directly, such as the CELL_COUNT characters
+ * given with --board on the command line.
  */
 export function analyzeText(boardText: string): Player | null {
   return analyzeBoard(`Could not analyze board "${boardText}"`, () => parseBoard(boardText));

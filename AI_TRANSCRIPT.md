@@ -693,3 +693,116 @@ history:
 - `--board` input and case-insensitive input
 - the README trim
 - the `utils/` and `types/` reorganisation
+
+---
+
+## 24. NxN boards
+
+**David:**
+> Our implementation should work for large nxn boards. Add to the README where the
+> BOARD_SIZE const is set. Add a note that current unit tests cover the 4x4 case
+
+*(David rewound the conversation to just before this message. Claude checked the repo
+first: the working tree was clean at `110fecf`, matching GitHub.)*
+
+**Claude:**
+
+- **Code check:** searched `src/` for hard-coded sizes. All the logic is built from
+  `BOARD_SIZE`:
+  - the parser: rows, row length, and the N² single-line length
+  - `validateBoard`'s shape check
+  - every win shape
+  
+  Only comments and the CLI usage text say "4" or "16".
+- **Proof:** Claude did not take the code's word for it. It copied `src/` to the
+  scratchpad, set `BOARD_SIZE = 5`, built it and ran 5x5 boards through `--board`:
+  - 29 shapes were generated: 5 rows, 5 columns, 2 diagonals, 16 boxes and 1 corners
+    shape.
+  - Wins by row, diagonal, anti-diagonal, corners and 2x2 box were all found.
+  - A 24-character board was rejected (`needs 25 characters`), and so were impossible
+    piece counts.
+  - Claude miscounted a few hand-made test boards along the way. The validation caught
+    each one, and Claude rebuilt them row by row.
+- **`README.md`:** added a short "Board size (NxN)" section. It covers:
+  - where `BOARD_SIZE` is set (`src/types/board.ts`)
+  - what scales with N, and that boxes stay 2x2 and corners stay 4 cells
+  - the manual 5x5 check
+  - a note that the unit tests cover only 4x4 and will fail if the size changes; the CLI
+    usage text and `examples/` are also 4x4
+  
+  The Testing section points to it.
+
+No source files changed, so the test suite was not rerun.
+
+Claude pointed out that the CLI usage message still said "16 characters", with a 4x4
+example.
+
+---
+
+## 25. Using BOARD_SIZE everywhere
+
+**David:**
+> Yes make sure all references are replaced with BOARD_SIZE
+
+**Claude:** Searched `src/` for every fixed-size reference ("4x4", 16, 20, 9, "four") and
+replaced them:
+
+- **`CELL_COUNT`:** moved from a private constant in `parseBoard.ts` to an export in
+  `src/types/board.ts`, next to `BOARD_SIZE`, so the CLI can share it.
+- **CLI usage** (`src/cli.ts`): now
+  `--board <${CELL_COUNT} characters of X, O or _, row by row>`. The fixed 4x4 example
+  board was dropped, because it could not be correct for every size.
+- **Comments** now use `BOARD_SIZE` / `CELL_COUNT` instead of 4x4 and 16, in:
+  - `types/board.ts`: the `Board` type, plus a note that changing `BOARD_SIZE` gives NxN
+  - `parseBoard.ts`: both layouts
+  - `analyze.ts`
+  - `findWinner.ts`
+  - `ticTacToe.ts`
+  - `validateBoard.ts`
+  - `winConditions.ts`: the shape count is now a formula, with the 4x4 total of 20 shown
+    as a worked example
+- **Left as 4x4, deliberately:** the two example messages in `findWinner.ts`, now
+  labelled "on a 4x4 board". Example coordinates have to be for some particular size.
+- **Results:** 102 tests pass, and `npm run typecheck` passes. The usage message reads 16
+  characters at 4x4. A copy rebuilt with `BOARD_SIZE = 5` reads 25 and still finds a 5x5
+  diagonal win.
+- **`README.md`:** the Board size section now mentions `CELL_COUNT` and the usage
+  message. The note that the usage message was 4x4-only was removed.
+
+---
+
+## 26. ESLint
+
+**David:**
+> run eslint on the repo
+
+**Claude:** The repo had no ESLint setup, so Claude added a minimal one:
+
+- **Packages:** installed `eslint` (v10), `@eslint/js` and `typescript-eslint` as dev
+  dependencies.
+- **`eslint.config.mjs`:** a flat config using `js.configs.recommended` plus
+  `typescript-eslint`'s recommended rules. It ignores `dist/`, `node_modules/` and
+  `coverage/`.
+- **Script:** added `npm run lint`, which runs `eslint .`.
+
+**Result:** no errors and no warnings.
+
+- A silent pass can also mean nothing was checked, so Claude listed the files ESLint
+  actually linted: 19 in total, covering every source file, every test file, and the
+  config itself.
+- No code changes were needed.
+
+**`README.md`:** added `npm run lint` to the Testing commands.
+
+---
+
+## 27. Commit and push
+
+**David:**
+> Yes, push it
+
+**Claude:** Committed entries 24 to 26 and pushed `main` to GitHub:
+
+- the README "Board size (NxN)" section
+- `BOARD_SIZE` / `CELL_COUNT` used throughout the source
+- the ESLint setup

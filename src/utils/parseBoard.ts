@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { InvalidBoardError } from '../types/errors';
-import { BOARD_SIZE, Board, Cell, Player } from '../types/board';
+import { BOARD_SIZE, Board, CELL_COUNT, Cell, Player } from '../types/board';
 
 export const EMPTY_SYMBOL = '_';
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
-const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 
 /**
  * Reads a board file from disk and parses it. See README.md for the file format.
@@ -16,8 +15,9 @@ export function readBoardFile(filePath: string): Board {
 
 /**
  * Parses board text where each cell is X, O or _ (empty), in either case, in one of two layouts:
- * - a 4x4 grid: 4 lines of 4 characters
- * - a single line of 16 characters, read row by row from the top left
+ * - a grid: BOARD_SIZE lines of BOARD_SIZE characters
+ * - a single line of CELL_COUNT (BOARD_SIZE x BOARD_SIZE) characters, read row by row
+ *   from the top left
  * Throws InvalidBoardError if the text does not match either layout.
  * This checks the format only; validateBoard checks the board could come from a real game.
  */

@@ -4,7 +4,7 @@ import { Board, Player } from './types/board';
 import { validateBoard } from './validateBoard';
 
 /**
- * Evaluates 4x4 boards. Methods keep no state; each takes the board to evaluate.
+ * Evaluates BOARD_SIZE x BOARD_SIZE boards. Methods keep no state; each takes the board to evaluate.
  * Every method first checks the board with validateBoard and throws InvalidBoardError
  * if it is malformed or could not come from a real game.
  * Every method logs its result to the console with logInfo, so the class can be used

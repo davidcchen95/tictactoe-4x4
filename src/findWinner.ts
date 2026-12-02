@@ -6,7 +6,7 @@ import { WIN_CONDITIONS } from './winConditions';
 /**
  * Returns the winning player and every shape they hold, or null if nobody has won.
  * Throws InvalidBoardError if both players hold a winning shape.
- * Assumes the board is 4x4; validateBoard checks that.
+ * Assumes the board is BOARD_SIZE x BOARD_SIZE; validateBoard checks that.
  */
 export function findWinner(board: Board): Win | null {
   // Check every shape for every player instead of stopping at the first win, so a board
@@ -26,7 +26,7 @@ export function findWinner(board: Board): Win | null {
 
 /**
  * Describes a win by each shape's kind and its cells as 0-based (row,column) positions,
- * e.g. "X has won with horizontal (0,0) (0,1) (0,2) (0,3)".
+ * e.g. "X has won with horizontal (0,0) (0,1) (0,2) (0,3)" for the top row of a 4x4 board.
  */
 export function describeWin({ player, shapes }: Win): string {
   return `${player} has won with ${describeShapes(shapes)}`;
@@ -38,7 +38,7 @@ function winningShapesFor(board: Board, player: Player): WinCondition[] {
   );
 }
 
-/** e.g. "X with horizontal (0,0) (0,1) (0,2) (0,3)", for the two-winners error. */
+/** e.g. "X with horizontal (0,0) (0,1) (0,2) (0,3)" on a 4x4 board, for the two-winners error. */
 function describePlayerShapes({ player, shapes }: Win): string {
   return `${player} with ${describeShapes(shapes)}`;
 }
