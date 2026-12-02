@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_SIZE } from '../src/types';
-import { Position, WIN_CONDITIONS, WinKind } from '../src/winConditions';
+import { BOARD_SIZE } from '../src/types/board';
+import { Position, WinKind } from '../src/types/winCondition';
+import { WIN_CONDITIONS } from '../src/winConditions';
 
 /** A stable text key for a set of cells, independent of their order. */
 function cellSetKey(cells: Position[]): string {

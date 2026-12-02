@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseBoard, readBoardFile } from '../src/parseBoard';
-import { Board, Player } from '../src/types';
+import { parseBoard, readBoardFile } from '../src/utils/parseBoard';
+import { Board, Player } from '../src/types/board';
 
 const EXAMPLES_DIR = join(__dirname, '..', 'examples');
 

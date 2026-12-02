@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
-import { InvalidBoardError } from '../src/errors';
-import { parseBoard } from '../src/parseBoard';
+import { InvalidBoardError } from '../src/types/errors';
+import { parseBoard } from '../src/utils/parseBoard';
 import { TicTacToe } from '../src/ticTacToe';
-import { Board, Player } from '../src/types';
+import { Board, Player } from '../src/types/board';
 
 /** Builds a board from 4 row strings, using the board file format. */
 function board(...rows: string[]) {

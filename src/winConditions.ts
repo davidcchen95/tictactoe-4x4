@@ -1,28 +1,8 @@
-import { BOARD_SIZE } from './types';
+import { BOARD_SIZE } from './types/board';
+import { WinCondition, WinKind } from './types/winCondition';
 
 const LAST_INDEX = BOARD_SIZE - 1;
 const BOX_SIZE = 2;
-
-/** The kinds of shape that win the game. */
-export enum WinKind {
-  Horizontal = 'horizontal',
-  Vertical = 'vertical',
-  Diagonal = 'diagonal',
-  Corners = 'corners',
-  Box = 'box',
-}
-
-/** A cell location on the board, counted from 0 at the top left. */
-export interface Position {
-  row: number;
-  column: number;
-}
-
-/** One winning shape: a player who holds every one of its cells wins. */
-export interface WinCondition {
-  kind: WinKind;
-  cells: Position[];
-}
 
 /**
  * Every winning shape on the board: 4 rows, 4 columns, 2 diagonals,

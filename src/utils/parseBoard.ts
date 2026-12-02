@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { InvalidBoardError } from './errors';
-import { BOARD_SIZE, Board, Cell, Player } from './types';
+import { InvalidBoardError } from '../types/errors';
+import { BOARD_SIZE, Board, Cell, Player } from '../types/board';
 
 export const EMPTY_SYMBOL = '_';
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);

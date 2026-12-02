@@ -1,6 +1,6 @@
-import { InvalidBoardError } from './errors';
+import { InvalidBoardError } from './types/errors';
 import { findWinner } from './findWinner';
-import { BOARD_SIZE, Board, Player } from './types';
+import { BOARD_SIZE, Board, Player } from './types/board';
 
 /** Players take turns, so neither can ever be more than this many pieces ahead. */
 const MAX_PIECE_DIFFERENCE = 1;

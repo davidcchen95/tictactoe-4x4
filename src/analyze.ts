@@ -1,7 +1,7 @@
-import { logError } from './logger';
-import { parseBoard, readBoardFile } from './parseBoard';
+import { logError } from './utils/logger';
+import { parseBoard, readBoardFile } from './utils/parseBoard';
 import { TicTacToe } from './ticTacToe';
-import { Board, Player } from './types';
+import { Board, Player } from './types/board';
 
 /**
  * Reads, validates and evaluates a board file, and returns the winner (or null).

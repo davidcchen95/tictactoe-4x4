@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { analyze, analyzeText } from '../src/analyze';
-import { InvalidBoardError } from '../src/errors';
-import { Player } from '../src/types';
+import { InvalidBoardError } from '../src/types/errors';
+import { Player } from '../src/types/board';
 
 const EXAMPLES_DIR = join(__dirname, '..', 'examples');
 const FIXTURES_DIR = join(__dirname, 'fixtures');

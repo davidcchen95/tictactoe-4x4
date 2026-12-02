@@ -643,3 +643,53 @@ and the label points straight at the first cell.
   section; the other, in the `analyze` section, was reworded.
 
 Only the README changed, so no tests were run.
+
+---
+
+## 22. Reorganising into utils/ and types/
+
+**David:**
+> Let's reorganize the project with git mv. One for utils such as the parser. One for the
+> types
+
+**Claude:** Moved files with `git mv`, so git records them as renames and keeps their
+history:
+
+| Before | After |
+|---|---|
+| `src/types.ts` | `src/types/board.ts` |
+| `src/errors.ts` | `src/types/errors.ts` |
+| `src/parseBoard.ts` | `src/utils/parseBoard.ts` |
+| `src/logger.ts` | `src/utils/logger.ts` |
+
+- **Win-condition types:** `WinKind`, `Position` and `WinCondition` were declared inside
+  `winConditions.ts`, and `Win` inside `findWinner.ts`. All four moved into a new
+  `src/types/winCondition.ts`, so every type now lives under `types/`. This was an edit,
+  not a `git mv`, because those files keep their logic.
+- **What stays at the top of `src/`:**
+  - game logic: `ticTacToe.ts`, `findWinner.ts`, `validateBoard.ts`, `winConditions.ts`
+  - entry points: `index.ts`, `cli.ts`, `analyze.ts`
+  
+  Claude treated validation and win detection as core logic rather than utilities.
+- **Imports:** updated in every source and test file. `src/cli.ts` was not committed yet,
+  so it could not be moved with `git mv`, but it stays where it was anyway.
+- **Results:** 102 tests pass, and `npm run typecheck` passes. After deleting `dist/` and
+  rebuilding, the output mirrors the new folders, and the CLI works with both a file and
+  `--board`.
+- **`README.md`:** fixed the two moved paths and added a short Project layout section.
+
+---
+
+## 23. Commit and push
+
+**David:**
+> Yes, push it
+
+**Claude:** Committed entries 14 to 22 and pushed `main` to GitHub:
+
+- the `anyMovesLeft` docs
+- info logging with the winning cells
+- 0-based numbering and the removed `label` field
+- `--board` input and case-insensitive input
+- the README trim
+- the `utils/` and `types/` reorganisation

@@ -38,6 +38,20 @@ npm run typecheck  # type-check the source and the tests
 Tests live in `tests/`. Boards that are meant to be invalid are kept in `tests/fixtures/`,
 so every file in `examples/` stays a valid board.
 
+## Project layout
+
+```
+src/
+  index.ts, cli.ts     command line entry point and argument handling
+  analyze.ts           file or text -> winner, with error logging
+  ticTacToe.ts         TicTacToe class: checkWinner, anyMovesLeft, isGameOver
+  findWinner.ts        scans every win shape for both players
+  validateBoard.ts     board shape and game-rule checks
+  winConditions.ts     WIN_CONDITIONS: the 20 winning shapes
+  types/               board.ts (Player, Cell, Board), winCondition.ts, errors.ts
+  utils/               parseBoard.ts (text -> Board), logger.ts
+```
+
 ## Win conditions
 
 A player wins by holding all four cells of these shapes:
@@ -123,13 +137,13 @@ the win logic separate from the file format, so other input formats can be added
 
 Checking is split into two layers:
 
-1. `parseBoard` / `readBoardFile` (`src/parseBoard.ts`) check the text format and build
+1. `parseBoard` / `readBoardFile` (`src/utils/parseBoard.ts`) check the text format and build
    the `Board`.
 2. `validateBoard` (`src/validateBoard.ts`) checks the board itself: its shape, and that
    it could come from a real game. Every `TicTacToe` method runs it first, so boards
    built in code are checked as well as boards read from files.
 
-The types live in `src/types.ts`:
+The board types live in `src/types/board.ts`:
 
 ```ts
 enum Player {

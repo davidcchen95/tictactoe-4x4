@@ -1,6 +1,6 @@
 import { describeWin, findWinner } from './findWinner';
-import { logInfo } from './logger';
-import { Board, Player } from './types';
+import { logInfo } from './utils/logger';
+import { Board, Player } from './types/board';
 import { validateBoard } from './validateBoard';
 
 /**

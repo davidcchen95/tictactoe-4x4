@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidBoardError } from '../src/errors';
-import { parseBoard } from '../src/parseBoard';
-import { Board } from '../src/types';
+import { InvalidBoardError } from '../src/types/errors';
+import { parseBoard } from '../src/utils/parseBoard';
+import { Board } from '../src/types/board';
 import { validateBoard } from '../src/validateBoard';
 
 /** Builds a board from 4 row strings, using the board file format. */

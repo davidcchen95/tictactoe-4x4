@@ -1,12 +1,7 @@
-import { InvalidBoardError } from './errors';
-import { Board, Player } from './types';
-import { Position, WIN_CONDITIONS, WinCondition } from './winConditions';
-
-/** A player together with every winning shape they hold. */
-export interface Win {
-  player: Player;
-  shapes: WinCondition[];
-}
+import { Board, Player } from './types/board';
+import { InvalidBoardError } from './types/errors';
+import { Position, Win, WinCondition } from './types/winCondition';
+import { WIN_CONDITIONS } from './winConditions';
 
 /**
  * Returns the winning player and every shape they hold, or null if nobody has won.
