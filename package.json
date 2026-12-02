@@ -6,8 +6,10 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build && node dist/index.js",
+    "test": "vitest run"
   },
   "repository": {
     "type": "git",
@@ -15,6 +17,8 @@
   },
   "license": "ISC",
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

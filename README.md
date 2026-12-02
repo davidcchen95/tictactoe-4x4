@@ -4,6 +4,28 @@ A TypeScript evaluator for a 4x4 Tic-Tac-Toe / Connect Four board. Given a board
 reports the winner (if any), whether any moves are left, and whether the game is over.
 There is no UI. The project is only about the win conditions.
 
+## Running
+
+Requires Node.js 18 or later.
+
+```sh
+npm install
+npm start -- examples/x-top-row.txt
+```
+
+`npm start` compiles the TypeScript to `dist/` and runs it with the board file as its only
+argument. Example boards in both layouts are in `examples/`. Errors such as a missing
+argument, a missing file or an invalid board print a message and exit with code 1.
+
+## Testing
+
+```sh
+npm test           # run the unit tests (Vitest)
+npm run typecheck  # type-check the source and the tests
+```
+
+Tests live in `tests/`.
+
 ## Win conditions
 
 A player wins by holding all four cells of any of these shapes:
@@ -22,8 +44,7 @@ That gives 20 winning shapes in total.
 
 ### Board file
 
-The program reads the board from a plain text file. Each of the 4 lines is one row, from
-top to bottom, and each character in a line is one cell, from left to right:
+The program reads the board from a plain text file. Each character is one cell:
 
 | Character | Meaning |
 |---|---|
@@ -31,7 +52,10 @@ top to bottom, and each character in a line is one cell, from left to right:
 | `O` | O holds the cell |
 | `_` | empty cell |
 
-Example: X has the top row.
+The file can use either of two layouts. Both examples below are the same board, where X
+has the top row.
+
+**4x4 grid:** 4 lines, one per row from top to bottom, each with 4 cells from left to right.
 
 ```
 XXXX
@@ -40,20 +64,39 @@ O___
 ____
 ```
 
+**Single line:** 16 characters on one line, read row by row from the top left. The first 4
+characters are the top row, the next 4 the second row, and so on.
+
+```
+XXXXOO__O_______
+```
+
 File rules:
 
-- **Exactly 4 rows of exactly 4 characters.** A single trailing newline at the end of the
-  file is allowed.
+- **Grid layout:** exactly 4 rows of exactly 4 characters.
+- **Single-line layout:** exactly 16 characters. A file with only one line is always read
+  as a single-line board.
+- **One trailing newline** at the end of the file is allowed in either layout. An empty
+  file is an error.
 - **Empty cells are written as `_`.** An underscore is visible in any editor and is not
   stripped like a trailing space would be, so every row has a fixed width.
 - **Letters are uppercase only.** Anything other than `X`, `O` or `_` is an error,
   including spaces.
 - **Line endings** can be LF or CRLF.
+- **A UTF-8 byte order mark** at the start of the file (which some Windows editors add) is
+  ignored.
 
 ### In code
 
 The file is parsed into a `Board`, and the evaluator methods work on that type. This keeps
 the win logic separate from the file format, so other input formats can be added later.
+
+Loading a file has two steps:
+
+1. `parseBoard` (`src/parseBoard.ts`) checks the format and builds the `Board`.
+2. `validateBoard` (`src/validateBoard.ts`) checks the board could come from a real game.
+
+`readBoardFile` runs both steps.
 
 The types live in `src/types.ts`:
 
@@ -93,8 +136,10 @@ The methods keep no state. Each one takes the board it should evaluate.
 
 These boards throw an `InvalidBoardError` instead of returning a result:
 
-- The file does not have exactly 4 rows of exactly 4 characters.
+- The file is empty, or matches neither layout: 4 rows of 4 characters, or one line of 16.
 - A cell holds something other than `X`, `O` or `_`.
+- The piece counts are impossible: the numbers of `X` and `O` pieces differ by more
+  than 1. Players take turns, so one player can be at most one piece ahead.
 - Both players hold a winning shape. A real game stops at the first win, so this board
   cannot come from play, and picking one winner would hide the bad input.
 
@@ -105,6 +150,5 @@ The prompt leaves some points open. These are the choices made here:
 - **"Connect Four" means the win shapes only.** There is no gravity, so a piece can sit in any
   cell, as in Tic-Tac-Toe.
 - **"Diagonal" means only the two full-length diagonals.** Shorter diagonals are not wins.
-- **Move counts are not checked.** The prompt does not say who moves first, so a board where
-  one player has many more pieces than the other is still evaluated. Only the win
-  conditions are in scope.
+- **Either player may move first.** The prompt does not say who starts, so X may be one
+  piece ahead of O, or O one piece ahead of X.
