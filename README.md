@@ -13,9 +13,14 @@ npm install
 npm start -- examples/x-top-row.txt
 ```
 
+```
+Winner: X
+```
+
 `npm start` compiles the TypeScript to `dist/` and runs it with the board file as its only
-argument. Example boards in both layouts are in `examples/`. Errors such as a missing
-argument, a missing file or an invalid board print a message and exit with code 1.
+argument. Example boards are in `examples/`: wins for X and O, a draw, an empty board, and
+the same board in both layouts. Errors such as a missing argument, a missing file or an
+invalid board print a message and exit with code 1.
 
 ## Testing
 
@@ -24,7 +29,8 @@ npm test           # run the unit tests (Vitest)
 npm run typecheck  # type-check the source and the tests
 ```
 
-Tests live in `tests/`.
+Tests live in `tests/`. Boards that are meant to be invalid are kept in `tests/fixtures/`,
+so every file in `examples/` stays a valid board.
 
 ## Win conditions
 
@@ -32,13 +38,24 @@ A player wins by holding all four cells of any of these shapes:
 
 | Condition | Count | Cells |
 |---|---|---|
-| Horizontal | 4 | any full row |
-| Vertical | 4 | any full column |
+| Horizontal (4 in a row) | 4 | any full row |
+| Vertical (4 in a column) | 4 | any full column |
 | Diagonal | 2 | the two corner-to-corner diagonals |
 | All four corners | 1 | `(0,0)`, `(0,3)`, `(3,0)`, `(3,3)` |
 | 2x2 box | 9 | any 2x2 square of adjacent cells |
 
-That gives 20 winning shapes in total.
+That gives 20 winning shapes in total. Positions are `(row, column)`, counted from 0 at the
+top left.
+
+The shapes are defined once, in `src/winConditions.ts`, as the `WIN_CONDITIONS` list. Each
+entry has:
+
+- a `kind` (`WinKind.Horizontal`, `Vertical`, `Diagonal`, `Corners` or `Box`)
+- a readable `label`, such as `row 1` or `2x2 box at row 2, column 3`
+- the 4 `cells` it covers
+
+The list is built from `BOARD_SIZE` rather than typed out by hand. Adding a new kind of win
+means adding one more function to the list, and the win check will not need to change.
 
 ## Inputs
 
@@ -91,12 +108,13 @@ File rules:
 The file is parsed into a `Board`, and the evaluator methods work on that type. This keeps
 the win logic separate from the file format, so other input formats can be added later.
 
-Loading a file has two steps:
+Checking is split into two layers:
 
-1. `parseBoard` (`src/parseBoard.ts`) checks the format and builds the `Board`.
-2. `validateBoard` (`src/validateBoard.ts`) checks the board could come from a real game.
-
-`readBoardFile` runs both steps.
+1. `parseBoard` / `readBoardFile` (`src/parseBoard.ts`) check the text format and build
+   the `Board`.
+2. `validateBoard` (`src/validateBoard.ts`) checks the board itself: its shape, and that
+   it could come from a real game. Every `TicTacToe` method runs it first, so boards
+   built in code are checked as well as boards read from files.
 
 The types live in `src/types.ts`:
 
@@ -124,13 +142,40 @@ const board: Board = [
 
 ## Outputs
 
+### `TicTacToe` class (`src/ticTacToe.ts`)
+
 | Method | Returns | Meaning |
 |---|---|---|
 | `checkWinner(board)` | `Player \| null` | `Player.X` or `Player.O` if they hold a winning shape, or `null` if there is no winner yet |
 | `anyMovesLeft(board)` | `boolean` | `true` if at least one cell is empty |
 | `isGameOver(board)` | `boolean` | `true` if there is a winner or no moves are left |
 
-The methods keep no state. Each one takes the board it should evaluate.
+The methods keep no state. Each one takes the board it should evaluate. Each one first
+runs `validateBoard` and throws an `InvalidBoardError` for any of the invalid boards listed
+below.
+
+`checkWinner` checks all 20 shapes for both players instead of stopping at the first win.
+One player holding several shapes at once is fine. If both players hold a shape, it throws
+an `InvalidBoardError` that names each player's shapes, for example
+`Both players hold a winning shape (X: row 1; O: row 2)`.
+
+### `analyze(filePath)` (`src/analyze.ts`)
+
+This is the whole pipeline in one call. It reads and parses the file, then runs
+`checkWinner` (which validates the board), and it returns the winner (`Player | null`).
+
+Everything runs inside one `try`/`catch`. Any failure (missing file, bad format, or any
+invalid board below) is logged to stderr and then rethrown, so callers
+still see the error. A log line looks like:
+
+```
+[2026-12-02T09:03:10.786Z] ERROR Could not analyze board.txt: InvalidBoardError: Both players hold a winning shape (X: row 1; O: row 2). A real game ends at the first win.
+```
+
+### Command line
+
+`npm start -- <file>` prints `Winner: X`, `Winner: O` or `No winner` and exits with 0. If
+`analyze` fails, the logged error is the only output and the exit code is 1.
 
 ## Invalid boards
 
@@ -142,6 +187,12 @@ These boards throw an `InvalidBoardError` instead of returning a result:
   than 1. Players take turns, so one player can be at most one piece ahead.
 - Both players hold a winning shape. A real game stops at the first win, so this board
   cannot come from play, and picking one winner would hide the bad input.
+- The winner has fewer pieces than the other player. The winning move ends the game, so
+  the winner moved last and cannot be behind. For example, if X wins, X has either the
+  same number of pieces as O (O moved first) or one more (X moved first).
+- A board built in code is not 4 rows of 4 cells, or a cell is not `Player.X`,
+  `Player.O` or `null`. Files are already checked by the parser, but `TicTacToe`
+  methods can also be called directly.
 
 ## Interpretation choices
 

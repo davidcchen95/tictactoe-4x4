@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidBoardError } from '../src/errors';
 import { parseBoard } from '../src/parseBoard';
+import { Board } from '../src/types';
 import { validateBoard } from '../src/validateBoard';
 
 /** Builds a board from 4 row strings, using the board file format. */
@@ -28,5 +29,38 @@ describe('validateBoard piece-count invariant', () => {
     expect(() => validateBoard(impossibleBoard)).toThrow(
       `X has ${xCount} and O has ${oCount}`,
     );
+  });
+});
+
+describe('validateBoard winner-moved-last rule', () => {
+  it.each([
+    ['X won one piece ahead (X moved first)', board('XXXX', 'OOO_', '____', '____')],
+    ['X won with equal counts (O moved first)', board('XXXX', 'OOO_', 'O___', '____')],
+    ['O won one piece ahead (O moved first)', board('OOOO', 'XXX_', '____', '____')],
+  ])('accepts %s', (_description, validBoard) => {
+    expect(() => validateBoard(validBoard)).not.toThrow();
+  });
+
+  it.each([
+    // X holds row 1 with 4 pieces; O has 5 and no winning shape.
+    ['X won but is one piece behind', board('XXXX', 'OOO_', 'O_O_', '____'), 'X has won'],
+    // O holds the top-left 2x2 box with 4 pieces; X has 5 and no winning shape.
+    ['O won but is one piece behind', board('OO__', 'OOX_', 'XXX_', 'X___'), 'O has won'],
+  ])('rejects %s', (_description, impossibleBoard, expectedMessage) => {
+    expect(() => validateBoard(impossibleBoard)).toThrow(InvalidBoardError);
+    expect(() => validateBoard(impossibleBoard)).toThrow(expectedMessage);
+  });
+});
+
+describe('validateBoard shape check for boards built in code', () => {
+  const emptyRow = () => [null, null, null, null];
+
+  it.each([
+    ['3 rows', [emptyRow(), emptyRow(), emptyRow()], 'must have 4 rows'],
+    ['a row of 5 cells', [emptyRow(), [...emptyRow(), null], emptyRow(), emptyRow()], 'Row 2 must have 4 cells'],
+    ['an unknown cell value', [emptyRow(), emptyRow(), [null, null, 'Z', null], emptyRow()], 'Invalid cell "Z" at row 3, column 3'],
+    ['an empty string instead of null', [emptyRow(), emptyRow(), emptyRow(), ['', null, null, null]], 'Invalid cell "" at row 4, column 1'],
+  ])('rejects %s', (_description, malformedBoard, expectedMessage) => {
+    expect(() => validateBoard(malformedBoard as Board)).toThrow(expectedMessage);
   });
 });

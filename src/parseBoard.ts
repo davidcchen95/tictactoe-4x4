@@ -1,20 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { InvalidBoardError } from './errors';
 import { BOARD_SIZE, Board, Cell, Player } from './types';
-import { validateBoard } from './validateBoard';
 
 export const EMPTY_SYMBOL = '_';
-const BYTE_ORDER_MARK = '﻿';
+const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 
 /**
- * Reads a board file from disk, parses it and checks it could come from a real game.
- * See README.md for the file format.
+ * Reads a board file from disk and parses it. See README.md for the file format.
+ * Game rules are checked by validateBoard, which every TicTacToe method runs.
  */
 export function readBoardFile(filePath: string): Board {
-  const board = parseBoard(readFileSync(filePath, 'utf8'));
-  validateBoard(board);
-  return board;
+  return parseBoard(readFileSync(filePath, 'utf8'));
 }
 
 /**

@@ -41,7 +41,7 @@ describe('parseBoard with valid boards', () => {
   it.each([
     ['a trailing newline', `${X_TOP_ROW_GRID}\n`],
     ['CRLF line endings', `${X_TOP_ROW_GRID.replaceAll('\n', '\r\n')}\r\n`],
-    ['a byte order mark', `﻿${X_TOP_ROW_GRID}`],
+    ['a byte order mark', `${String.fromCharCode(0xfeff)}${X_TOP_ROW_GRID}`],
     ['a single line with CRLF', `${X_TOP_ROW_SINGLE_LINE}\r\n`],
   ])('accepts %s', (_description, text) => {
     expect(parseBoard(text)).toEqual(X_TOP_ROW_BOARD);
