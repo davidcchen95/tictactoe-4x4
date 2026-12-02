@@ -1,0 +1,20 @@
+{
+  "name": "tictactoe-4x4",
+  "version": "1.0.0",
+  "description": "4x4 Tic-Tac-Toe win evaluator in TypeScript",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidcchen95/tictactoe-4x4.git"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
